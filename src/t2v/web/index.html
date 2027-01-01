@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>prompt2video</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+  textarea, input, select, button { font: inherit; padding: .5rem; box-sizing: border-box; }
+  textarea, #negative { width: 100%; margin-bottom: .5rem; }
+  .row { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
+  input[type=number] { width: 6rem; }
+  article { border: 1px solid #8886; border-radius: 8px; padding: .75rem; margin-top: 1rem; }
+  video { width: 100%; border-radius: 4px; }
+  .muted { opacity: .7; } .error { color: #d33; }
+</style>
+</head>
+<body>
+<h1>prompt2video</h1>
+<p id="status" class="muted">Checking server...</p>
+<form id="form">
+  <textarea id="prompt" rows="4" required placeholder="A red fox walking through fresh snow at dawn, cinematic, slow camera pan"></textarea>
+  <input id="negative" placeholder="Negative prompt (optional)">
+  <div class="row">
+    <label>Quality <select id="preset"><option value="draft">Draft (480p)</option><option value="full">Full (720p)</option></select></label>
+    <label>Seconds <input id="seconds" type="number" min="1" max="10" value="3"></label>
+    <label>Seed <input id="seed" type="number" placeholder="random"></label>
+    <button id="go">Generate</button>
+  </div>
+  <p id="error" class="error"></p>
+</form>
+<div id="jobs"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const cards = new Map();
+
+async function refreshStatus() {
+  try {
+    const s = await (await fetch('/api/status')).json();
+    $('status').textContent = s.ready ? `Server ready: ${s.model}`
+      : 'Server not ready. Run "t2v up", then wait for the model to load.';
+  } catch { $('status').textContent = 'Web app is not responding.'; }
+}
+
+// Text is set with textContent so prompts are never treated as HTML.
+function card(job) {
+  let el = cards.get(job.id);
+  if (el && el.dataset.status === job.status) return el;
+  const next = document.createElement('article');
+  next.dataset.status = job.status;
+  const line = (text, cls) => { const p = document.createElement('p'); p.textContent = text; p.className = cls || ''; next.append(p); };
+  line(job.request.prompt);
+  line(`${job.model} · ${job.preset} · ${job.request.width}x${job.request.height} · ${job.status}`, 'muted');
+  if (job.error) line(job.error, 'error');
+  if (job.status === 'completed') {
+    const v = document.createElement('video');
+    v.controls = true; v.loop = true; v.preload = 'metadata'; v.src = `/api/videos/${job.id}`;
+    next.append(v);
+  }
+  if (el) el.replaceWith(next);
+  cards.set(job.id, next);
+  return next;
+}
+
+async function refreshJobs() {
+  const list = await (await fetch('/api/jobs')).json();
+  for (const job of [...list].reverse()) {
+    const isNew = !cards.has(job.id);
+    const el = card(job);
+    if (isNew) $('jobs').prepend(el);
+  }
+}
+
+$('form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  $('go').disabled = true; $('error').textContent = '';
+  try {
+    const response = await fetch('/api/jobs', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        prompt: $('prompt').value, negative_prompt: $('negative').value, preset: $('preset').value,
+        seconds: Number($('seconds').value), seed: $('seed').value === '' ? null : Number($('seed').value),
+      }),
+    });
+    if (!response.ok) throw new Error((await response.json()).detail || response.statusText);
+    await refreshJobs();
+  } catch (e) { $('error').textContent = e.message; }
+  $('go').disabled = false;
+});
+
+refreshStatus(); refreshJobs();
+setInterval(refreshStatus, 10000); setInterval(refreshJobs, 5000);
+</script>
+</body>
+</html>

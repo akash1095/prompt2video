@@ -1,0 +1,19 @@
+name: prompt2video
+
+services:
+  app:
+    build: .
+    env_file: .env
+    ports:
+      - "127.0.0.1:7860:7860"   # this computer only
+    volumes:
+      - ./src:/app/src
+      - ./config:/app/config
+      - ./tests:/app/tests
+      - ./outputs:/app/outputs
+      - sky-state:/root/.sky    # cluster records; do not delete while an instance runs
+      - ssh-state:/root/.ssh
+
+volumes:
+  sky-state:
+  ssh-state:

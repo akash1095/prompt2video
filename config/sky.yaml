@@ -1,0 +1,5 @@
+# SkyPilot client settings.
+vast:
+  # Rent only from verified datacenter hosts. Your Vast API key is copied to the
+  # instance (SkyPilot needs it for auto-destroy), so host trust matters.
+  datacenter_only: true

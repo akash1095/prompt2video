@@ -1,0 +1,61 @@
+# Model registry. To add a Hugging Face model that vLLM-Omni supports, copy a
+# block, change hf_id, serve flags and generation defaults. No code changes.
+# Supported models: https://github.com/vllm-project/vllm-omni/blob/main/docs/models/supported_models.md
+
+default_model: wan22-5b
+
+models:
+  wan22-5b:
+    hf_id: Wan-AI/Wan2.2-TI2V-5B-Diffusers
+    disk_gb: 150
+    memory_gb: 48
+    fps: 24
+    default_gpu: 32gb
+    gpus:
+      32gb:                      # follows the upstream 32GB recipe
+        accelerator: RTX5090
+        serve_args: [--vae-use-tiling]
+      24gb:                      # offload added to fit; not yet tested
+        accelerator: RTX4090
+        serve_args: [--vae-use-tiling, --enable-cpu-offload]
+    presets:
+      draft:                     # quick prompt check, below native resolution
+        width: 832
+        height: 480
+        num_inference_steps: 30
+        guidance_scale: 5.0
+        flow_shift: 12.0
+      full:                      # native 720p
+        width: 1280
+        height: 704
+        num_inference_steps: 50
+        guidance_scale: 5.0
+        flow_shift: 5.0
+
+  # Better quality, needs a 96GB card. Not yet tested on a real instance.
+  wan22-14b:
+    hf_id: Wan-AI/Wan2.2-T2V-A14B-Diffusers
+    disk_gb: 250
+    memory_gb: 64
+    fps: 16
+    default_gpu: 96gb
+    gpus:
+      96gb:
+        accelerator: RTXPRO6000WS      # name in Vast's catalog
+        smi_name: RTX PRO 6000         # name reported by nvidia-smi
+        serve_args: [--vae-use-tiling, --boundary-ratio, "0.875"]
+    presets:
+      draft:
+        width: 832
+        height: 480
+        num_inference_steps: 30
+        guidance_scale: 4.0
+        guidance_scale_2: 4.0
+        flow_shift: 12.0
+      full:
+        width: 1280
+        height: 720
+        num_inference_steps: 40
+        guidance_scale: 4.0
+        guidance_scale_2: 4.0
+        flow_shift: 5.0
