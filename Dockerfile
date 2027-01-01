@@ -1,5 +1,5 @@
 # Local control container: web UI + SkyPilot client. No GPU needed.
-FROM python:3.11-slim
+FROM python:3.14-slim
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends openssh-client rsync curl netcat-openbsd socat \

@@ -50,6 +50,15 @@ def test_every_model_builds_a_task_and_a_request():
             assert registry.request_fields(model, "a fox", preset)["prompt"] == "a fox"
 
 
+def test_ltx_rules():
+    _, model = registry.get_model("ltx25")
+    assert registry.request_fields(model, "a fox", seconds=5)["num_frames"] == "121"
+    assert all((int(registry.request_fields(model, "a fox", seconds=s)["num_frames"]) - 1) % 8 == 0
+               for s in range(1, 11))
+    with pytest.raises(ValueError):
+        registry.request_fields(model, "a fox", negative_prompt="blurry")
+
+
 @pytest.mark.parametrize("kwargs", [{"prompt": " "}, {"preset": "nope"}, {"seconds": 60}])
 def test_bad_requests_are_rejected(kwargs):
     _, model = registry.get_model()

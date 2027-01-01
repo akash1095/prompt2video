@@ -25,7 +25,7 @@ def main() -> None:
     up = commands.add_parser("up", help="rent a Vast.ai GPU and start the model server")
     up.add_argument("--model", help="name from config/models.yaml")
     up.add_argument("--gpu", help="GPU profile, e.g. 24gb or 32gb")
-    up.add_argument("--region", help="two-letter country code, e.g. US")
+    up.add_argument("--region", help="SkyPilot region name, e.g. ', US, NA'; only its continent limits the search")
 
     commands.add_parser("check", help="verify the Vast.ai key")
     commands.add_parser("status", help="is the server ready?")

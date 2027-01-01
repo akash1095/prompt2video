@@ -59,3 +59,37 @@ models:
         guidance_scale: 4.0
         guidance_scale_2: 4.0
         flow_shift: 5.0
+
+  # Distilled LTX-2.5 (8 steps, video with audio). Not yet tested on a real instance.
+  # Gated: accept the licence on Hugging Face and set HF_TOKEN in .env.
+  # Recipe: https://github.com/vllm-project/vllm-omni/blob/v0.36.0/recipes/LTX/LTX-2.5.md
+  ltx25:
+    hf_id: Lightricks/LTX-2.5-Diffusers
+    gated: true
+    disk_gb: 250
+    memory_gb: 64
+    fps: 24
+    frame_step: 8                  # frame count must be 8k+1
+    negative_prompt: false         # distilled pipelines reject it
+    default_gpu: 96gb
+    gpus:
+      96gb:
+        accelerator: RTXPRO6000WS
+        smi_name: RTX PRO 6000
+        serve_args:
+          - --model-class-name
+          - LTX2DistilledOneStagePipeline
+          - --quantization
+          - fp8
+          - --diffusion-attention-backend
+          - CUDNN_ATTN
+          # Conv VAE avoids a startup failure the recipe reports with PyTorch 2.14 + CUDA 13.
+          - --stage-overrides
+          - '{"0":{"extras":{"ltx2_use_conv_vae":true}}}'
+    presets:                       # steps and guidance are left to the pipeline
+      draft:
+        width: 768
+        height: 512
+      full:
+        width: 960
+        height: 544

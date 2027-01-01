@@ -33,7 +33,7 @@ docker compose exec app t2v logs        # server log (model download, errors)
 docker compose exec app t2v down        # destroy the instance and stop paying
 ```
 
-Other choices: `t2v up --model wan22-14b`, `t2v up --gpu 24gb`, `t2v up --region US`.
+Other choices: `t2v up --model wan22-14b`, `t2v up --gpu 24gb`, `t2v up --region ", US, NA"` (SkyPilot region name; only the continent, here North America, limits the search).
 To change model or GPU, run `t2v down`, then `t2v up` with the new options.
 
 Catalog prices on 2027-01-01, which change often:
@@ -62,6 +62,7 @@ Defined in `config/models.yaml`.
 |---|---|---|
 | `wan22-5b` (default) | Wan-AI/Wan2.2-TI2V-5B-Diffusers | 720p, 24 fps, no audio |
 | `wan22-14b` | Wan-AI/Wan2.2-T2V-A14B-Diffusers | Better quality, 720p, 16 fps, no audio; needs a 96 GB GPU (RTX PRO 6000) |
+| `ltx25` | Lightricks/LTX-2.5-Diffusers | Distilled, 960x544, 24 fps, with audio; needs a 96 GB GPU and `HF_TOKEN`; no negative prompt; not yet tested |
 
 To add a model, copy a block and set its `hf_id`, GPU flags and presets. It must be in vLLM-Omni's supported list. Models with other frame rules or request fields (for example, audio) may also need code changes.
 

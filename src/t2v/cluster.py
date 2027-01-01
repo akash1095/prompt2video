@@ -89,6 +89,8 @@ def instance_price() -> float:
 
 
 def up(model: dict, gpu: str, region: str | None = None) -> None:
+    if model.get("gated") and not os.environ.get("HF_TOKEN"):
+        raise RuntimeError("This model is gated. Set HF_TOKEN in .env, then run 'docker compose up -d'.")
     write_vast_key()
     task = build_task(model, gpu, settings.max_minutes())
     if region:

@@ -29,9 +29,9 @@ def find_by_hf_id(hf_id: str, path: Path | None = None) -> tuple[str, dict]:
     raise ValueError(f"The server is running '{hf_id}', which is not in models.yaml")
 
 
-def frames_for(seconds: float, fps: int) -> int:
-    """Wan-style video VAEs need a frame count of the form 4k+1."""
-    return round(seconds * fps / 4) * 4 + 1
+def frames_for(seconds: float, fps: int, step: int = 4) -> int:
+    """Video VAEs need a frame count of the form step*k+1 (Wan: 4, LTX: 8)."""
+    return round(seconds * fps / step) * step + 1
 
 
 def request_fields(model: dict, prompt: str, preset: str = "draft", seconds: float = 3,
@@ -43,8 +43,11 @@ def request_fields(model: dict, prompt: str, preset: str = "draft", seconds: flo
         raise ValueError(f"Unknown preset '{preset}'. Available: {', '.join(model['presets'])}")
     if not 1 <= seconds <= MAX_SECONDS:
         raise ValueError(f"Seconds must be between 1 and {MAX_SECONDS}")
+    if negative_prompt.strip() and not model.get("negative_prompt", True):
+        raise ValueError("This model does not accept a negative prompt")
     fields = dict(model["presets"][preset])
-    fields.update(prompt=prompt.strip(), fps=model["fps"], num_frames=frames_for(seconds, model["fps"]))
+    fields.update(prompt=prompt.strip(), fps=model["fps"], 
+                  num_frames=frames_for(seconds, model["fps"], model.get("frame_step", 4)))
     if seed is not None:
         fields["seed"] = seed
     if negative_prompt.strip():
